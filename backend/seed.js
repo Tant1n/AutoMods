@@ -9,7 +9,7 @@ const mods = [
     }
 ]
 
-mongoose.connect("mongodb://localhost:27017/Automods")
+mongoose.connect("mongodb+srv://rodnovkosta800_db_user:6onpqbBeOw9Dq7SN@valesync.f4x6hti.mongodb.net/Automods")
     .then(async () => {
         console.log("Подключение к базе данных успешно")
 

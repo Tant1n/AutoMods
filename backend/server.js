@@ -15,21 +15,10 @@ const app = express()
 
 const PORT = process.env.PORT || 1488
 
-// Проверка конфигурации
-
-if (!process.env.TOKEN || !process.env.CLIENT_TOKEN) {
-    console.error("Не настроены токены в .env")
-    process.exit(1)
-}
-
-if (process.env.TOKEN === process.env.CLIENT_TOKEN) {
-    console.error("Токены должны отличаться")
-    process.exit(1)
-}
-
 // Middleware
 
 app.disable("x-powered-by")
+if (process.env.VERCEL) app.set("trust proxy", 1)
 
 app.use(cors({
     origin: (process.env.FRONTEND_ORIGINS || "http://localhost:5173").split(",").map(s => s.trim())
@@ -74,6 +63,25 @@ app.get("/health", (req, res) => {
     })
 })
 
+// Проверка конфигурации и подключение базы для API
+app.use((req, res, next) => {
+    if (!process.env.TOKEN || !process.env.CLIENT_TOKEN ||
+        process.env.TOKEN === process.env.CLIENT_TOKEN) {
+        return res.status(503).json({ message: "Ошибка конфигурации токенов" })
+    }
+    next()
+})
+
+async function requireDB(req, res, next) {
+    try {
+        await connectDB()
+        next()
+    } catch (error) {
+        console.error("MongoDB connection failed:", error.name, error.code || "")
+        res.status(503).json({ message: "MongoDB недоступна" })
+    }
+}
+
 // Авторизация администратора
 
 app.post("/auth", loginLimiter, auth, (req, res) => {
@@ -84,11 +92,11 @@ app.post("/auth", loginLimiter, auth, (req, res) => {
 
 // Административный API
 
-app.use("/getMods", clientLimiter, modsRouter)
+app.use("/getMods", clientLimiter, auth, requireDB, modsRouter)
 
 // Клиентский API
 
-app.use("/client", clientLimiter, clientRouter)
+app.use("/client", clientLimiter, require("./middleware/auth").clientAuth, requireDB, clientRouter)
 
 // Обработка неизвестных маршрутов
 
@@ -112,22 +120,11 @@ app.use((error, req, res, next) => {
     })
 })
 
-// Запуск сервера
+// Vercel импортирует Express-приложение; локально запускаем HTTP-сервер.
+module.exports = app
 
-async function start() {
-    await connectDB()
-
+if (!process.env.VERCEL && require.main === module) {
     app.listen(PORT, "0.0.0.0", () => {
-        console.log("==============================")
-        console.log("AutoMods Backend запущен")
-        console.log(`Порт: ${PORT}`)
-        console.log("Admin API: /getMods")
-        console.log("Client API: /client/manifest")
-        console.log("==============================")
+        console.log(`AutoMods Backend: http://localhost:${PORT}`)
     })
 }
-
-start().catch(error => {
-    console.error(error)
-    process.exit(1)
-})

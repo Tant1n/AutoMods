@@ -1,23 +1,19 @@
-require("dotenv").config()
-
 const mongoose = require("mongoose")
 
+let pending = null
+
 async function connectDB() {
-    try {
-        await mongoose.connect(
-            process.env.MONGO_URL
-        )
+    if (mongoose.connection.readyState === 1) return mongoose.connection
+    if (!process.env.MONGO_URL) throw new Error("MONGO_URL is missing")
 
-        console.log("MongoDB подключен")
-
-    } catch (error) {
-        console.error(
-            "Ошибка подключения к MongoDB:",
-            error
-        )
-
-        process.exit(1)
+    if (!pending) {
+        pending = mongoose.connect(process.env.MONGO_URL, {
+            serverSelectionTimeoutMS: 8000
+        }).then(() => mongoose.connection).finally(() => {
+            pending = null
+        })
     }
+    return pending
 }
 
 module.exports = connectDB
