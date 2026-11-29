@@ -17,7 +17,7 @@ async function getManifest(req, res) {
             return (
                 !mod.modId ||
                 !mod.filename ||
-                !mod.storedFilename ||
+                !mod.fileId ||
                 !/^[a-f0-9]{64}$/i.test(mod.hash || "")
             )
         })
@@ -44,7 +44,10 @@ async function getManifest(req, res) {
 
             dependencies: mod.dependencies || {},
 
-            url: `/client/download/${mod._id}`
+            url: `/client/download/${mod._id}`,
+            chunkSize: 2097152,
+            chunkCount: Math.ceil(mod.size / 2097152),
+            chunkUrl: `/client/download/${mod._id}/chunk/{index}?hash=${mod.hash}`
         }))
 
         const buildHash = crypto
@@ -55,7 +58,7 @@ async function getManifest(req, res) {
         res.set("Cache-Control", "no-store")
 
         res.json({
-            schemaVersion: 1,
+            schemaVersion: 2,
 
             buildHash,
 

@@ -9,6 +9,8 @@ export default function ModCard({
     onUnauthorized
 }) {
     const [loading, setLoading] = useState(false)
+    const [progress, setProgress] = useState(null)
+    const transfer = useRef(null)
     const [confirmDelete, setConfirmDelete] = useState(false)
     const [error, setError] = useState("")
 
@@ -20,14 +22,14 @@ export default function ModCard({
         setLoading(true); setError("")
         try { setHistory(await getHistory(token,mod._id)) }
         catch(e) { if(e.status===401) onUnauthorized(); else setError(e.message) }
-        finally { setLoading(false) }
+        finally { setLoading(false); setProgress(null); transfer.current = null }
     }
     async function restore(backupId) {
         if (!window.confirm("Восстановить эту версию?")) return
         setLoading(true); setError(""); setSuccess("")
         try { onUpdate(await restoreVersion(token,mod._id,backupId)); setSuccess("Версия восстановлена"); setHistory(null) }
         catch(e) { if(e.status===401) onUnauthorized(); else setError(e.message) }
-        finally { setLoading(false) }
+        finally { setLoading(false); setProgress(null); transfer.current = null }
     }
     async function handleUpdate(event) {
         const file = event.target.files?.[0]
@@ -41,14 +43,15 @@ export default function ModCard({
         }
         setLoading(true)
         try {
-            const updated = await updateMod(token, mod._id, file)
+            transfer.current = new AbortController(); setProgress(0)
+            const updated = await updateMod(token, mod._id, file, setProgress, transfer.current.signal)
             onUpdate(updated)
             setHistory(null)
             setSuccess("Мод успешно обновлён")
         } catch (error) {
             if (error.status === 401) return onUnauthorized()
             setError(error.message)
-        } finally { setLoading(false) }
+        } finally { setLoading(false); setProgress(null); transfer.current = null }
     }
 
     async function handleDelete() {
@@ -69,7 +72,7 @@ export default function ModCard({
             setError(error.message)
 
         } finally {
-            setLoading(false)
+            setLoading(false); setProgress(null); transfer.current = null
             setConfirmDelete(false)
         }
     }
@@ -79,7 +82,8 @@ export default function ModCard({
         setError("")
 
         try {
-            await downloadMod(token, mod)
+            transfer.current = new AbortController(); setProgress(0)
+            await downloadMod(token, mod, setProgress, transfer.current.signal)
 
         } catch (error) {
             if (error.status === 401) {
@@ -90,7 +94,7 @@ export default function ModCard({
             setError(error.message)
 
         } finally {
-            setLoading(false)
+            setLoading(false); setProgress(null); transfer.current = null
         }
     }
 
@@ -182,6 +186,7 @@ export default function ModCard({
             {success && <p className="success">{success}</p>}
             <input ref={fileInput} type="file" accept=".jar" hidden onChange={handleUpdate} />
 
+            {progress !== null && <div className="transfer-progress"><progress max="100" value={progress}/><span>{progress}%</span><button type="button" className="secondary" disabled={progress >= 99} onClick={() => transfer.current?.abort()}>Отмена</button></div>}
             {error && (
                 <p className="error">
                     {error}
@@ -228,13 +233,13 @@ export default function ModCard({
 
                     <button
                         className="secondary"
-                        disabled={loading || !mod.storedFilename}
+                        disabled={loading || !mod.fileId}
                         onClick={handleDownload}
                     >
                         Скачать
                     </button>
 
-                    <button className="secondary" disabled={loading || !mod.storedFilename}
+                    <button className="secondary" disabled={loading}
                         onClick={() => fileInput.current?.click()}>
                         Обновить мод
                     </button>

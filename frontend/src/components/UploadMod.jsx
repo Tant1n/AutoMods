@@ -8,6 +8,8 @@ export default function UploadMod({
 }) {
     const [file, setFile] = useState(null)
     const [loading, setLoading] = useState(false)
+    const [progress, setProgress] = useState(null)
+    const transfer = useRef(null)
     const [error, setError] = useState("")
     const [success, setSuccess] = useState("")
     const [dragging, setDragging] = useState(false)
@@ -62,7 +64,8 @@ export default function UploadMod({
         setSuccess("")
 
         try {
-            const mod = await uploadMod(token, file)
+            transfer.current = new AbortController(); setProgress(0)
+            const mod = await uploadMod(token, file, setProgress, transfer.current.signal)
 
             setSuccess(
                 `${mod.name} ${mod.version} успешно добавлен`
@@ -85,7 +88,7 @@ export default function UploadMod({
             setError(error.message)
 
         } finally {
-            setLoading(false)
+            setLoading(false); setProgress(null); transfer.current = null
         }
     }
 
@@ -157,6 +160,7 @@ export default function UploadMod({
 
             </form>
 
+            {progress !== null && <div className="transfer-progress"><progress max="100" value={progress}/><span>{progress}%</span><button type="button" className="secondary" disabled={progress >= 99} onClick={() => transfer.current?.abort()}>Отмена</button></div>}
             {error && (
                 <p className="error status">
                     {error}

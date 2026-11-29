@@ -35,4 +35,5 @@ router.delete("/:id", deleteMod)
 
 router.get("/:id/download", downloadMod)
 
+router.get("/:id/download/chunk/:index", downloadMod)
 module.exports = router

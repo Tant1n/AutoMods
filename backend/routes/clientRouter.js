@@ -17,4 +17,5 @@ router.get("/manifest", getManifest)
 
 router.get("/download/:id", downloadMod)
 
+router.get("/download/:id/chunk/:index", downloadMod)
 module.exports = router

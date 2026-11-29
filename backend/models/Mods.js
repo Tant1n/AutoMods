@@ -18,6 +18,9 @@ const modsSchema = new mongoose.Schema({
     hash: String,
     size: Number,
 
+    fileId: mongoose.Schema.Types.ObjectId,
+    revision: Number,
+    versions: [mongoose.Schema.Types.Mixed],
     url: String
 
 }, {
