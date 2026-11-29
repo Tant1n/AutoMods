@@ -1,44 +1,44 @@
-const multer = require("multer")
-const path = require("path")
-const fs = require("fs")
-const { randomUUID } = require("crypto")
+const multer = require("multer");
+const path = require("path");
+const fs = require("fs");
+const os = require("os");
+const crypto = require("crypto");
 
-const tempDir = path.join(__dirname, "../temp")
-
-fs.mkdirSync(tempDir, {
-    recursive: true
-})
+const tempDir = path.join(os.tmpdir(), "automods");
 
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
-        cb(null, tempDir)
+        fs.mkdir(tempDir, { recursive: true }, (err) => {
+            cb(err, tempDir);
+        });
     },
 
     filename: (req, file, cb) => {
-        cb(null, randomUUID() + ".jar")
+        cb(null, `${crypto.randomUUID()}.jar`);
     }
-})
+});
 
 const upload = multer({
     storage,
 
-    fileFilter: (req, file, cb) => {
-        const filename = file.originalname
-
-        if (!/^[a-zA-Z0-9_.+()-]+\.jar$/i.test(filename)) {
-            return cb(
-                new Error("Некорректное название JAR-файла")
-            )
-        }
-
-        cb(null, true)
-    },
-
     limits: {
-        fileSize: 100 * 1024 * 1024,
+        fileSize: 4 * 1024 * 1024,
         files: 1,
         fields: 0
-    }
-})
+    },
 
-module.exports = upload
+    fileFilter: (req, file, cb) => {
+        const validFilename =
+            /^[a-zA-Z0-9_.+()-]+\.jar$/i;
+
+        if (!validFilename.test(file.originalname)) {
+            return cb(
+                new Error("Разрешены только JAR-файлы")
+            );
+        }
+
+        cb(null, true);
+    }
+});
+
+module.exports = upload;
