@@ -1,0 +1,9 @@
+node_modules/
+.env
+.env.*
+!.env.example
+backend/mods/
+backend/temp/
+backend/backups/
+dist/
+.vercel/
