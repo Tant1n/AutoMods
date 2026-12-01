@@ -16,7 +16,39 @@ const hash = b => createHash('sha256').update(b).digest('hex')
 const wrap = fn => async(req,res,next)=>{try{await fn(req,res)}catch(e){if(e.code===11000)e=fail(409,'Конфликт мода или загрузки'); if(res.headersSent || res.destroyed)return next(e); if(e.status)res.status(e.status).json({message:e.message});else next(e)}}
 async function find(id){const m=await Mods.findById(oid(id)).lean();if(!m)throw fail(404,'Мод не найден');return m}
 const snapshot = m => Object.fromEntries(['modId','name','version','description','minecraftVersion','dependencies','loader','filename','storedFilename','hash','size','fileId'].map(k=>[k,m[k]]))
-async function indexes(){await Promise.all([sessions().createIndex({expiresAt:1},{expireAfterSeconds:0}),parts().createIndex({expiresAt:1},{expireAfterSeconds:0}),Mods.collection.createIndex({modId:1},{unique:true}),Mods.collection.createIndex({filename:1},{unique:true,collation:{locale:'en',strength:2}})])}
+async function indexes() {
+    await Promise.all([
+        sessions().createIndex(
+            { expiresAt: 1 },
+            { expireAfterSeconds: 0 }
+        ),
+
+        parts().createIndex(
+            { expiresAt: 1 },
+            { expireAfterSeconds: 0 }
+        ),
+
+        parts().createIndex(
+            { uploadId: 1, index: 1 }
+        ),
+
+        Mods.collection.createIndex(
+            { modId: 1 },
+            { unique: true }
+        ),
+
+        Mods.collection.createIndex(
+            { filename: 1 },
+            {
+                unique: true,
+                collation: {
+                    locale: 'en',
+                    strength: 2
+                }
+            }
+        )
+    ])
+}
 async function save(buffer,filename,target){
  let info;try{info=readMod(buffer)}catch(e){throw fail(400,e.message)}
  const digest=hash(buffer), old=target?await find(target):null

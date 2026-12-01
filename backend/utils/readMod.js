@@ -1,5 +1,31 @@
 const AdmZip = require("adm-zip")
 
+function parseMetadata(text) {
+    try {
+        return JSON.parse(text)
+    } catch (originalError) {
+        const normalized = text.replace(
+            /"(?:\\[\s\S]|[^"\\])*"/g,
+            (value) => value.replace(
+                /\\[\s\S]|[\r\n\t]/g,
+                (char) => {
+                    if (char === "\n") return "\\n"
+                    if (char === "\r") return "\\r"
+                    if (char === "\t") return "\\t"
+
+                    return char
+                }
+            )
+        )
+
+        if (normalized === text) {
+            throw originalError
+        }
+
+        return JSON.parse(normalized)
+    }
+}
+
 function readMod(filePath) {
     const zip = new AdmZip(filePath)
 
@@ -17,7 +43,7 @@ function readMod(filePath) {
         )
     }
 
-    const data = JSON.parse(
+    const data = parseMetadata(
         zip.readAsText(entry)
     )
 
@@ -52,3 +78,4 @@ function readMod(filePath) {
 }
 
 module.exports = readMod
+
