@@ -19,6 +19,7 @@ const PORT = process.env.PORT || 1488
 
 app.disable("x-powered-by")
 if (process.env.VERCEL) app.set("trust proxy", 1)
+else if (process.env.TRUST_LOCAL_PROXY === "1") app.set("trust proxy", "loopback")
 
 app.use(cors({
     origin: (process.env.FRONTEND_ORIGINS || "http://localhost:5173").split(",").map(s => s.trim())
@@ -126,7 +127,7 @@ app.use((error, req, res, next) => {
 module.exports = app
 
 if (!process.env.VERCEL && require.main === module) {
-    app.listen(PORT, "0.0.0.0", () => {
+    app.listen(PORT, process.env.HOST || "127.0.0.1", () => {
         console.log(`AutoMods Backend: http://localhost:${PORT}`)
     })
 }
