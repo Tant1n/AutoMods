@@ -1,0 +1,7 @@
+# VALE Design System
+
+Pixel Nature × Friendly Community. Тёмная нативная тема Discord, изумрудный акцент 0x00E85F (#00E85F), символы ✧ ◇ ❧. Английские заголовки, русский основной текст. Footer VALE ✧ GROW YOUR OWN STORY. Использовать Components V2: ContainerBuilder, TextDisplayBuilder, SeparatorBuilder, SectionBuilder, ButtonBuilder; MessageFlags.IsComponentsV2. Для правой кнопки SectionBuilder.setButtonAccessory(button), не setLinkButtonAccessory. Link buttons ведут в каналы без InteractionCreate. Discord контролирует шрифты и фон; произвольный CSS невозможен. Информационные панели без генерации баннеров, опциональный оригинальный assets/banners/about.png через VALE_USE_BANNERS=true (по умолчанию false).
+
+Правила: V A L E | G U I D E L I N E S, RESPECT · COMFORT · FREEDOM, вступление и 00–09 отдельными сообщениями, нативные разделители, наказания цитатой, нумерация 01/11–11/11, ссылка поддержки в 08. Не сокращать текст.
+
+Карточки 2.5: динамический PNG, аватар, ник, звание, LEVEL, EXPERIENCE (текущий XP/порог), прогресс-бар, RANK, TOTAL XP, MESSAGES. Тёмный лес, пиксельные природные мотивы, читаемый кириллический шрифт, безопасные поля для длинных имён. Forest (#14291c/#7ebc7a), Midnight (#171c32/#a39bdc), Autumn (#38251c/#dfac69), Emerald (#0d3029/#4be6ac) — предложенная палитра. Это не готовые изображения. Пользовательские фоны и разблокировка тем обсуждались как опция, не обязательство.

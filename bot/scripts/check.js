@@ -1,0 +1,1 @@
+const fs=require('node:fs'); const path=require('node:path'); const {execFileSync}=require('node:child_process'); function check(dir){ for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name); if(e.isDirectory())check(p); else if(p.endsWith('.js')){execFileSync(process.execPath,['--check',p],{stdio:'inherit'}); console.log('[OK]',p);}}} check('src');
